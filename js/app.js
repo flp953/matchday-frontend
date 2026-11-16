@@ -247,7 +247,7 @@ const App = (() => {
   async function reserver(nom, pre) {
     const f = fives.find(x => x.nom === nom);
     if (!f) return;
-    Object.assign(R, { five: f, date: (f.prochain && f.prochain.date) || auj(), h: null, duree: null, type: 'match', couleur: 'blanc', equipe: localStorage.getItem('md_equipe') || nomJoueur() + ' FC', rejoue: null, l: null }, pre || {});
+    Object.assign(R, { five: f, date: (f.prochain && f.prochain.date) || auj(), h: null, duree: null, type: 'terrain', couleur: 'blanc', equipe: localStorage.getItem('md_equipe') || nomJoueur() + ' FC', rejoue: null, l: null }, pre || {});
     mode = 'acompte';
     await chargerJour();
   }
@@ -271,9 +271,10 @@ const App = (() => {
       ${equip.length ? `<div class="actions" style="margin-top:0">${equip.map(e => `<span class="badge">${esc(e)}</span>`).join('')}</div>` : ''}
       <div class="etiquette">Type de réservation</div>
       <div class="seg">
-        <button class="${R.type === 'match' ? 'on' : ''}" onclick="App.r({type:'match'})">Défier une équipe</button>
         <button class="${R.type === 'terrain' ? 'on' : ''}" onclick="App.r({type:'terrain'})">Entre amis</button>
+        <button class="${R.type === 'match' ? 'on' : ''}" onclick="App.r({type:'match'})">Chercher un adversaire</button>
       </div>
+      <div class="meta" style="margin:8px 2px 0">${R.type === 'terrain' ? 'Tu réserves le terrain pour 10 joueurs, entre vous.' : 'Tu viens à 5, une autre équipe réserve en face. Sans adversaire 2h avant, tu es remboursé.'}</div>
       <div class="etiquette">Date</div>
       <div class="jours">${Array.from({ length: 14 }, (_, i) => decale(i)).map(x => {
         const dt = new Date(x + 'T12:00:00');

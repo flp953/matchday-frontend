@@ -22,7 +22,7 @@
   const hhmm = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
 
   // État de la page
-  const S = { onglet: 'planning', date: iso(new Date()), terrains: [], plages: [], exceptions: [], mois: null, exc: null, planning: null };
+  const S = { agenda: null, onglet: 'planning', date: iso(new Date()), terrains: [], plages: [], exceptions: [], mois: null, exc: null, planning: null };
 
   // ---------------------------------------------------------------
   // Styles (scopés à .gh)
@@ -68,6 +68,9 @@
   .gh-ev.open { background: #E7F3EC; color: #0B6340; border: 1px solid #9FCFB3; }
   .gh-ev.pending { background: #F4F4F4; color: var(--muted); border: 1px dashed #bbb; }
   .gh-ev.bloque { background: repeating-linear-gradient(45deg, #F6E3DF, #F6E3DF 6px, #FBEFEC 6px, #FBEFEC 12px); color: var(--red); border: 1px solid #E6B4AA; cursor: pointer; }
+  .gh-ev.externe { background: #EAF0FB; color: #2457C5; border: 1px solid #B9CBEF; }
+  .gh-etape { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.55; margin: 10px 0; }
+  .gh-etape b.n { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 12px; }
   .gh-ferme-zone { position: absolute; left: 0; right: 0; background: rgba(0,0,0,.035); }
   .gh-legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
   .gh-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -80,7 +83,7 @@
   // ---------------------------------------------------------------
   async function charger() {
     const c = await api('/api/fives?config=' + encodeURIComponent(five()));
-    S.terrains = c.terrains || []; S.plages = c.plages || []; S.exceptions = c.exceptions || [];
+    S.terrains = c.terrains || []; S.plages = c.plages || []; S.exceptions = c.exceptions || []; S.agenda = c.agenda || null;
   }
 
   window.loadTerrains = async function () {
@@ -99,11 +102,11 @@
 
   function rendre() {
     const zone = document.querySelector('#page-terrains .content-area');
-    const tabs = [['planning', 'Planning du jour'], ['horaires', 'Horaires de la semaine'], ['exceptions', 'Jours particuliers'], ['terrains', 'Terrains']];
+    const tabs = [['planning', 'Planning du jour'], ['horaires', 'Horaires de la semaine'], ['exceptions', 'Jours particuliers'], ['terrains', 'Terrains'], ['agenda', 'Synchro agenda']];
     zone.innerHTML = `<div class="gh">
       <div class="gh-tabs">${tabs.map(([k, t]) => `<button class="${S.onglet === k ? 'on' : ''}" onclick="GH.onglet('${k}')">${t}</button>`).join('')}</div>
       <div id="gh-corps"></div></div>`;
-    ({ planning: vuePlanning, horaires: vueHoraires, exceptions: vueExceptions, terrains: vueTerrains })[S.onglet]();
+    ({ planning: vuePlanning, horaires: vueHoraires, exceptions: vueExceptions, terrains: vueTerrains, agenda: vueAgenda })[S.onglet]();
   }
   const corps = h => { document.getElementById('gh-corps').innerHTML = h; };
 
@@ -256,6 +259,12 @@
     const sans = [];
     const sm = x => min(x.heure);
     (p.matchs || []).forEach(m => { const i = idx(m.terrain_id); (i >= 0 ? cols[i] : sans).push({ k: 'm', x: m }); });
+    (p.externes || []).forEach(x => {
+      const ev = { k: 'x', x: { heure: hhmm(x.debut), duree: x.duree, titre: x.titre } };
+      const t = String(x.titre || '').toLowerCase();
+      const i = ts.findIndex(tt => tt.nom && t.includes(String(tt.nom).toLowerCase()));
+      (i >= 0 ? cols[i] : sans).push(ev);
+    });
     (p.bloques || []).forEach(b => { if (b.terrain_id) { const i = idx(b.terrain_id); if (i >= 0) cols[i].push({ k: 'b', x: b }); } else cols.forEach(c => c.push({ k: 'b', x: b })); });
     sans.forEach(e => { const s0 = sm(e.x), e0 = s0 + (e.x.duree || 60); const i = cols.findIndex(c => !c.some(o => { const s1 = sm(o.x); return s0 < s1 + (o.x.duree || 60) && s1 < e0; })); (cols[i >= 0 ? i : 0]).push(e); });
     const fermes = [];
@@ -265,6 +274,7 @@
     const evt = e => {
       const s0 = sm(e.x), d = e.x.duree || 60, top = y(s0), h = d * PX - 2;
       const plage = `${hhmm(s0)}–${hhmm(s0 + d)}`;
+      if (e.k === 'x') return `<div class="gh-ev externe" style="top:${top}px;height:${h}px" title="${esc(e.x.titre || '')}"><b>${plage}</b>Pris ailleurs${e.x.titre ? ' · ' + esc(e.x.titre) : ''}</div>`;
       if (e.k === 'b') return `<div class="gh-ev bloque" style="top:${top}px;height:${h}px" title="Cliquer pour débloquer" onclick="GH.debloquer('${e.x.id}')"><b>Bloqué</b>${plage}${e.x.raison ? ' · ' + esc(e.x.raison) : ''}</div>`;
       const m = e.x, cl = m.statut === 'confirmed' ? 'match' : m.statut === 'open' ? 'open' : 'pending';
       const titre = m.type === 'terrain' ? esc(m.equipe1) : `${esc(m.equipe1)}${m.equipe2 ? ' vs ' + esc(m.equipe2) : ''}`;
@@ -286,7 +296,7 @@
           <div class="gh-heures" style="height:${H}px">${heures.join('')}</div>
           ${cols.map(c => `<div class="gh-col" style="height:${H}px;background-size:100% ${60 * PX}px">${fermes.map(([f1, f2]) => `<div class="gh-ferme-zone" style="top:${y(f1)}px;height:${(f2 - f1) * PX}px"></div>`).join('')}${c.map(evt).join('')}</div>`).join('')}
         </div>
-        <div class="gh-legende"><span><i style="background:#111010"></i>Match confirmé</span><span><i style="background:#E7F3EC;border:1px solid #9FCFB3"></i>Cherche un adversaire</span><span><i style="background:#F6E3DF;border:1px solid #E6B4AA"></i>Bloqué</span><span><i style="background:rgba(0,0,0,.06)"></i>Fermé</span></div>
+        <div class="gh-legende"><span><i style="background:#111010"></i>Match confirmé</span><span><i style="background:#E7F3EC;border:1px solid #9FCFB3"></i>Cherche un adversaire</span><span><i style="background:#F6E3DF;border:1px solid #E6B4AA"></i>Bloqué</span><span><i style="background:#EAF0FB;border:1px solid #B9CBEF"></i>Pris ailleurs (votre agenda)</span><span><i style="background:rgba(0,0,0,.06)"></i>Fermé</span></div>
       </div>
       <div class="gh-carte">
         <b style="font-size:14px">Bloquer un créneau</b>
@@ -302,6 +312,38 @@
   }
 
   // ---------------------------------------------------------------
+  // Synchro agenda : export des réservations Matchday, import de l'agenda du five
+  // ---------------------------------------------------------------
+  function vueAgenda() {
+    const a = S.agenda || {};
+    const quand = a.maj ? new Date(a.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+    corps(`<div class="gh-aide">Évitez les doubles réservations : vos réservations Matchday s'affichent dans votre agenda, et les créneaux déjà pris dans votre agenda (téléphone, autre site, cours) ne sont plus proposés sur Matchday.</div>
+      <div class="gh-carte">
+        <b style="font-size:15px">1. Voir les réservations Matchday dans votre agenda</b>
+        <div class="gh-ligne" style="margin:12px 0">
+          <input type="text" id="gh-ics-export" readonly value="${esc(a.export || '')}" style="flex:1;min-width:260px;font-family:'DM Mono',monospace;font-size:12px">
+          <button class="gh-btn" onclick="GH.copierExport()">Copier le lien</button>
+        </div>
+        <div class="gh-etape"><b class="n">G</b><span><b>Google Agenda</b> (sur ordinateur) : à gauche, « Autres agendas », bouton +, « À partir de l'URL », collez le lien.</span></div>
+        <div class="gh-etape"><b class="n">O</b><span><b>Outlook</b> : « Ajouter un calendrier », « S'abonner à partir du web », collez le lien.</span></div>
+        <div class="gh-etape"><b class="n">A</b><span><b>Apple Calendrier</b> : Fichier, « Nouvel abonnement à un calendrier », collez le lien.</span></div>
+        <div style="font-size:12px;color:var(--muted)">Google met parfois plusieurs heures à rafraîchir un agenda abonné. Gardez ce lien pour vous : il donne accès à vos réservations.</div>
+      </div>
+      <div class="gh-carte">
+        <b style="font-size:15px">2. Bloquer sur Matchday ce qui est déjà pris ailleurs</b>
+        <div class="gh-aide" style="margin:6px 0 12px">Collez l'adresse iCal (.ics) de l'agenda où vous notez vos réservations. Chaque rendez-vous occupe un terrain. Si le titre ou le lieu contient le nom d'un terrain (ex. « Terrain 2 »), c'est ce terrain qui est bloqué. Matchday relit l'agenda toutes les 15 minutes.</div>
+        <div class="gh-ligne">
+          <input type="text" id="gh-ics-import" value="${esc(a.import || '')}" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" style="flex:1;min-width:260px">
+          <button class="gh-btn" onclick="GH.agenda(this)">Enregistrer</button>
+          ${a.import ? '<button class="gh-btn rouge" onclick="GH.agenda(this, true)">Retirer</button>' : ''}
+        </div>
+        ${a.import ? `<div style="font-size:13px;margin-top:10px;color:${a.erreur ? 'var(--red)' : 'var(--muted)'}">${a.erreur ? 'Dernière lecture en échec : ' + esc(a.erreur) : `${a.nb || 0} créneau${(a.nb || 0) > 1 ? 'x' : ''} à venir bloqué${(a.nb || 0) > 1 ? 's' : ''}`}${quand ? ' · lu le ' + quand : ''}</div>` : ''}
+        <div class="gh-etape" style="margin-top:14px"><b class="n">G</b><span>Dans Google Agenda : paramètres de l'agenda, « Intégrer l'agenda », copiez « Adresse secrète au format iCal ».</span></div>
+        <div class="gh-etape"><b class="n">O</b><span>Dans Outlook : Paramètres, Calendrier, « Calendriers partagés », Publier un calendrier, copiez le lien ICS.</span></div>
+      </div>`);
+  }
+
+  // ---------------------------------------------------------------
   // Actions
   // ---------------------------------------------------------------
   async function avec(btn, fn) {
@@ -311,6 +353,20 @@
   }
   const listeExc = () => (S.exc ? S.exc.plages : null);
   window.GH = {
+    async copierExport() {
+      const i = document.getElementById('gh-ics-export');
+      try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand('copy'); }
+      toast('LIEN COPIÉ');
+    },
+    agenda(btn, retirer) {
+      return avec(btn, async () => {
+        const url = retirer ? '' : document.getElementById('gh-ics-import').value.trim();
+        if (!retirer && !url) throw new Error('Collez le lien de votre agenda.');
+        const r = await post('/api/fives', { action: 'agenda', five: five(), url });
+        await charger(); vueAgenda();
+        toast(retirer ? 'AGENDA RETIRÉ' : `AGENDA RELIÉ · ${r.nb} CRÉNEAU${r.nb > 1 ? 'X' : ''} BLOQUÉ${r.nb > 1 ? 'S' : ''}`);
+      });
+    },
     onglet(k) { S.onglet = k; S.exc = null; rendre(); },
     // terrains
     tNom(i, v) { T[i].nom = v; },
