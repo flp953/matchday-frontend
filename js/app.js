@@ -374,10 +374,15 @@ const App = (() => {
   let ongletMes = 'avenir';
   async function vueMes() {
     const v = $('vue');
-    v.innerHTML = `<div class="vue"><div class="titre">Mes <em>matchs</em></div>${squelettes(2)}</div>`;
+    if (mes.length && fives.length) dessinerMes();
+    else v.innerHTML = `<div class="vue"><div class="titre">Mes <em>matchs</em></div>${squelettes(2)}</div>`;
     await chargerMes();
     if (!fives.length) await charger();
     if (vueActive !== 'mes') return;
+    dessinerMes();
+  }
+  function dessinerMes() {
+    const v = $('vue');
     const avenir = mes.filter(m => m.statut !== 'cancelled' && !passe(m)).sort((a, b) => debut(a) - debut(b));
     const passes = mes.filter(m => passe(m) || m.statut === 'cancelled').sort((a, b) => debut(b) - debut(a));
     const liste = ongletMes === 'avenir' ? avenir : passes;
@@ -396,6 +401,7 @@ const App = (() => {
     const statut = { pending_payment: '<span class="badge">Paiement en cours</span>', open: '<span class="badge lime">En attente d\'adversaire</span>', confirmed: '<span class="badge noir">Confirmé</span>', cancelled: '<span class="badge rouge">Annulé</span>' }[m.statut] || '';
     const fini = passe(m), joue = m.statut === 'confirmed' && fini && m.type !== 'terrain';
     const b = [];
+    if (m.statut === 'pending_payment' && m.capitaine && !fini) b.push(`<button class="btn petit lime" onclick="App.reprendrePaiement(${js(m.id)})">Finir le paiement</button>`);
     if (!fini && m.statut !== 'cancelled') {
       if (m.statut === 'confirmed' && m.type !== 'terrain') b.push(`<button class="btn petit" onclick="App.chat(${js(m.id)})">Messages</button>`);
       if (m.statut === 'open' && m.capitaine) b.push(`<button class="btn petit lime" onclick="App.partager(${js(m.id)})">Trouver un adversaire</button>`);
@@ -413,6 +419,7 @@ const App = (() => {
       <div class="ligne" style="justify-content:space-between"><div class="meta" style="font-weight:700;text-transform:capitalize">${esc(jour(m.date_iso, true))}${min != null ? ' · ' + fh(min) : ''}</div>${statut}</div>
       <div class="nom" style="margin-top:8px">${esc(m.terrain)}${m.terrain_nom ? `<span class="terrain-nom">${esc(m.terrain_nom)}</span>` : ''}</div>
       <div class="vs">${esc(m.ma_equipe === 2 ? m.equipe2 : m.equipe1)} <span>vs</span> ${esc(adv || 'en attente…')} ${score}</div>
+      ${m.statut === 'pending_payment' && m.capitaine && !fini ? `<div class="info">Ton créneau est gardé quelques minutes. Finis le paiement pour le confirmer, sinon il sera libéré.</div>` : ''}
       ${m.statut === 'open' && !fini ? `<div class="info">On te prévient dès qu'une équipe relève le défi. Sans adversaire 2h avant, tu es remboursé.</div>` : ''}
       ${m.statut === 'confirmed' && !fini && m.type !== 'terrain' ? `<div class="meta" style="margin-top:8px">Maillots : vous en ${esc(m.ma_equipe === 2 ? m.couleur2 || '—' : m.couleur1 || '—')}, eux en ${esc(m.ma_equipe === 2 ? m.couleur1 || '—' : m.couleur2 || '—')}</div>` : ''}
       ${b.length ? `<div class="actions">${b.join('')}</div>` : ''}
@@ -437,6 +444,10 @@ const App = (() => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'five-matchday.ics'; a.click();
   }
 
+  async function reprendrePaiement(id) {
+    try { const pay = await post('/api/checkout', { role: 'creer', matchId: id, mode: 'acompte' }); location.href = pay.url; }
+    catch (e) { toast(e.message, true); vueMes(); }
+  }
   function annuler(id) {
     const m = mien(id); if (!m) return;
     const h = hAvant(m), ok = h == null || h >= 24;
@@ -562,7 +573,7 @@ const App = (() => {
     ]);
     if (vueActive !== 'profil') return;
     const p = st.progression || { actuel: 1000, min: 900, max: 1080 };
-    const pct = Math.max(4, Math.min(100, Math.round((p.actuel - p.min) / Math.max(1, p.max - p.min) * 100)));
+    const pct = !(st.joues > 0) ? 0 : Math.max(4, Math.min(100, Math.round((p.actuel - p.min) / Math.max(1, p.max - p.min) * 100)));
     const push = 'Notification' in window && Notification.permission === 'granted';
     const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
     v.innerHTML = `<div class="vue">
@@ -746,7 +757,7 @@ const App = (() => {
     init, aller, localiser, reserver, r, payerReservation, defier, d, payerDefi, fermer,
     mode: m => { mode = m; if ($('r-btn')) rendreReserver(); else rendreDefi(); },
     couleur: c => { if ($('r-btn')) { R.couleur = c; rendreReserver(); } else { D.couleur = c; rendreDefi(); } },
-    ongletMes: o => { ongletMes = o; vueMes(); }, partager, agenda, annuler, confirmerAnnulation, rejouer,
+    ongletMes: o => { ongletMes = o; vueMes(); }, partager, agenda, reprendrePaiement, annuler, confirmerAnnulation, rejouer,
     chat, envoyer, score, envoyerScore, noter, etoile, envoyerNote, cl, pseudo, savePseudo,
     alerte, aj, al, creerAlerte, supprAlerte, push, installer,
     ecranAuth, connexion, renvoyer, inscription, oubli, deconnexion
