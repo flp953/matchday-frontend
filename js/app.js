@@ -210,11 +210,19 @@ const App = (() => {
   // Feuille du bas
   // ---------------------------------------------------------------
   function ouvrir(html) {
-    $('feuille').innerHTML = '<div class="poignee"></div>' + html;
-    $('feuille').scrollTop = 0;
-    $('voile').classList.add('ouvert'); $('feuille').classList.add('ouvert');
+    const f = $('feuille');
+    // Même fenêtre redessinée (choix d'un jour, d'un horaire...) : on garde la position, sinon retour en haut
+    const titre = (html.match(/<h3>(.*?)<\/h3>/) || [])[1] || '';
+    const garder = f.classList.contains('ouvert') && titre && titre === f.dataset.t;
+    const y = f.scrollTop, j = f.querySelector('.jours'), jx = j ? j.scrollLeft : 0;
+    f.innerHTML = '<div class="poignee"></div>' + html;
+    f.scrollTop = garder ? y : 0;
+    if (garder) { const j2 = f.querySelector('.jours'); if (j2) j2.scrollLeft = jx; }
+    f.dataset.t = titre;
+    $('voile').classList.add('ouvert'); f.classList.add('ouvert');
   }
   function fermer() {
+    $('feuille').dataset.t = '';
     $('voile').classList.remove('ouvert'); $('feuille').classList.remove('ouvert');
     clearInterval(chatT);
   }
@@ -252,12 +260,17 @@ const App = (() => {
     await chargerJour();
   }
   async function chargerJour() {
+    const feuille = $('feuille'), y = feuille.scrollTop, h0 = feuille.scrollHeight;
     R.l = null; rendreReserver();
+    // pendant le chargement la fenêtre est plus courte : on la garde à la même hauteur pour ne pas remonter
+    feuille.style.minHeight = Math.min(h0, window.innerHeight * 0.92) + 'px';
     try { R.l = await dispo(R.five.nom, R.date, R.type); } catch (e) { R.l = []; toast(e.message, true); }
     const c = R.l.find(x => x.debut === R.h);
     if (!c) R.h = null;
     if (c && !c.options.some(o => o.duree === R.duree)) R.duree = c.options[0].duree;
     rendreReserver();
+    feuille.style.minHeight = '';
+    feuille.scrollTop = y;
   }
   function rendreReserver() {
     const f = R.five, parts = R.type === 'terrain' ? 10 : 5, l = R.l;
