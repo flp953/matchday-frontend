@@ -171,9 +171,35 @@ const App = (() => {
       ${defis.map(({ m, d }) => carteDefi(m, d)).join('')}` : ''}
 
       <div class="section"><h2>Fives ${pos ? 'autour de toi' : ''}</h2><small>${fs.length}</small></div>
-      ${fs.length ? fs.map(({ f, d }) => carteFive(f, d)).join('') : vide('', 'Aucun five pour l\'instant', 'Les fives partenaires arrivent bientôt.')}
+      <div class="jours" id="jours-home">${Array.from({ length: 7 }, (_, i) => decale(i)).map(x => `<button class="jour ${x === (jourJ || auj()) ? 'on' : ''}" onclick="App.jourJouer('${x}')"><small>${i0(x)}</small><b>${new Date(x + 'T12:00:00').getDate()}</b></button>`).join('')}</div>
+      <div style="height:12px"></div>
+      ${fs.length ? fs.map(({ f, d }, i) => carteFive(f, d, i)).join('') : vide('', 'Aucun five pour l\'instant', 'Les fives partenaires arrivent bientôt.')}
       ${!defis.length && fs.length ? `<div class="info">Personne ne cherche d'adversaire pour l'instant. Réserve un five : ton défi apparaîtra ici pour les autres équipes. <button class="btn petit clair" style="margin-top:8px" onclick="App.alerte()">Me prévenir quand un match tombe</button></div>` : ''}
     </div>`;
+    listeFives = fs; chargerCreneauxJour();
+  }
+
+  // Créneaux libres du jour choisi, five par five (comme MyUrban / Le Five)
+  async function chargerCreneauxJour() {
+    const jr = jourJ || auj();
+    await Promise.all(listeFives.map(async ({ f }, i) => {
+      let l = [];
+      try { l = await dispo(f.nom, jr, 'terrain'); } catch (e) { l = null; }
+      if ((jourJ || auj()) !== jr) return;
+      const box = $('cr-' + i), inf = $('inf-' + i);
+      if (!box) return;
+      if (l === null) { box.innerHTML = '<span class="meta">Indisponible pour l\'instant</span>'; return; }
+      box.innerHTML = l.length
+        ? l.map(x => `<button class="cr" onclick="event.stopPropagation();App.reserver(${js(f.nom)},{date:'${jr}',h:${x.debut}})">${fh(x.debut)}</button>`).join('')
+        : '<span class="meta">Complet ce jour-là</span>';
+      if (inf) inf.textContent = l.length ? `${l.length} créneau${l.length > 1 ? 'x' : ''} · dès ${fh(l[0].debut)}` : 'Complet';
+    }));
+  }
+  function jourJouer(x) {
+    jourJ = x;
+    document.querySelectorAll('#jours-home .jour').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + x + "'")));
+    listeFives.forEach((_, i) => { const b = $('cr-' + i); if (b) b.innerHTML = '<span class="cr charge" style="width:60px"></span>'.repeat(4); const t = $('inf-' + i); if (t) t.textContent = 'Chargement…'; });
+    chargerCreneauxJour();
   }
 
   function carteDefi(m, d) {
@@ -190,19 +216,18 @@ const App = (() => {
     </div>`;
   }
 
-  function carteFive(f, d) {
+  function carteFive(f, d, i) {
     const p = f.prochain;
     const img = f.photos && f.photos[0] ? `<img src="${esc(f.photos[0])}" alt="" loading="lazy">` : esc(f.nom.split(' ').map(x => x[0]).join('').slice(0, 2));
-    const crs = p ? p.creneaux.map(minutesDebut) : [];
     return `<div class="carte tap" onclick="App.reserver(${js(f.nom)})">
       <div class="ligne">
         <div class="five-img">${img}</div>
         <div class="grow"><div class="nom">${esc(f.nom)}</div>
           <div class="meta">${esc(f.lieu || '')}${d != null ? ' · ' + fkm(d) : ''}${f.note_moyenne ? ` · <span class="note-et">★</span> ${f.note_moyenne}` : ''}</div>
-          <div class="meta">${p ? 'Prochain créneau : ' + jour(p.date).toLowerCase() + ' ' + fh(crs[0]) : 'Complet cette semaine'}</div></div>
+          <div class="meta" id="inf-${i}">Chargement…</div></div>
         <div class="prix"><small>dès</small>${euros(f.prix_des != null ? f.prix_des : pjFive(f, 60))}<small>/joueur/h</small></div>
       </div>
-      ${crs.length ? `<div class="creneaux">${crs.map(h => `<button class="cr" onclick="event.stopPropagation();App.reserver(${js(f.nom)},{date:'${p.date}',h:${h}})">${fh(h)}</button>`).join('')}</div>` : ''}
+      <div class="creneaux" id="cr-${i}">${'<span class="cr charge" style="width:60px"></span>'.repeat(4)}</div>
     </div>`;
   }
 
@@ -385,6 +410,7 @@ const App = (() => {
   // Onglet MES MATCHS
   // ---------------------------------------------------------------
   let ongletMes = 'avenir';
+  let jourJ = null, listeFives = [];
   async function vueMes() {
     const v = $('vue');
     if (mes.length && fives.length) dessinerMes();
@@ -418,6 +444,7 @@ const App = (() => {
     if (!fini && m.statut !== 'cancelled') {
       if (m.statut === 'confirmed' && m.type !== 'terrain') b.push(`<button class="btn petit" onclick="App.chat(${js(m.id)})">Messages</button>`);
       if (m.statut === 'open' && m.capitaine) b.push(`<button class="btn petit lime" onclick="App.partager(${js(m.id)})">Trouver un adversaire</button>`);
+      if (m.statut === 'confirmed' && m.type === 'terrain') b.push(`<button class="btn petit lime" onclick="App.partager(${js(m.id)})">Inviter mes potes</button>`);
       b.push(`<a class="btn petit clair" href="${maps(f, m)}" target="_blank" rel="noopener">Itinéraire</a>`);
       b.push(`<button class="btn petit clair" onclick="App.agenda(${js(m.id)})">Agenda</button>`);
       if (m.capitaine && (m.statut === 'open' || m.statut === 'confirmed')) b.push(`<button class="btn petit danger" onclick="App.annuler(${js(m.id)})">Annuler</button>`);
@@ -443,8 +470,10 @@ const App = (() => {
   function partager(id) {
     const m = mien(id); if (!m) return;
     const min = minutesDebut(m.heure);
-    const txt = `On cherche une équipe pour un five ${jour(m.date_iso, true).toLowerCase()}${min != null ? ' à ' + fh(min) : ''} au ${m.terrain}. Chauds ?`;
-    const url = location.origin + '/app?match=' + m.id;
+    const quand = `${jour(m.date_iso, true).toLowerCase()}${min != null ? ' à ' + fh(min) : ''} au ${m.terrain}`;
+    const ami = m.type === 'terrain';
+    const txt = ami ? `J'ai réservé un five ${quand}. Tu viens ?` : `On cherche une équipe pour un five ${quand}. Chauds ?`;
+    const url = ami ? location.origin + '/app' : location.origin + '/app?match=' + m.id;
     if (navigator.share) navigator.share({ title: 'Matchday', text: txt, url }).catch(() => {});
     else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + url), '_blank');
   }
@@ -767,7 +796,7 @@ const App = (() => {
 
   // Les fonctions appelées depuis le HTML
   return {
-    init, aller, localiser, reserver, r, payerReservation, defier, d, payerDefi, fermer,
+    init, aller, localiser, jourJouer, reserver, r, payerReservation, defier, d, payerDefi, fermer,
     mode: m => { mode = m; if ($('r-btn')) rendreReserver(); else rendreDefi(); },
     couleur: c => { if ($('r-btn')) { R.couleur = c; rendreReserver(); } else { D.couleur = c; rendreDefi(); } },
     ongletMes: o => { ongletMes = o; vueMes(); }, partager, agenda, reprendrePaiement, annuler, confirmerAnnulation, rejouer,
