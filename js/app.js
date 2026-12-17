@@ -467,11 +467,30 @@ const App = (() => {
   }
   const mien = id => mes.find(m => m.id === id);
 
+  // Écran de confirmation après paiement : récap + inviter / agenda / itinéraire
+  function confirmation(m) {
+    const f = fives.find(x => x.nom === m.terrain), min = minutesDebut(m.heure), ami = m.type === 'terrain';
+    const titre = m.statut === 'confirmed' ? (ami ? 'Five réservé' : 'Match confirmé') : 'Défi lancé';
+    const sous = m.statut === 'confirmed' ? 'Paiement reçu. Tout est bon.' : 'Paiement reçu. On te prévient dès qu\'une équipe relève le défi.';
+    ouvrir(`${tete(titre, sous)}
+      <div class="carte" style="margin:14px 0">
+        <div class="meta" style="font-weight:700;text-transform:capitalize">${esc(jour(m.date_iso, true))}${min != null ? ' · ' + fh(min) : ''}</div>
+        <div class="nom" style="margin-top:6px">${esc(m.terrain)}${m.terrain_nom ? `<span class="terrain-nom">${esc(m.terrain_nom)}</span>` : ''}</div>
+        ${f && f.adresse ? `<div class="meta" style="margin-top:4px">${esc(f.adresse)}</div>` : ''}
+      </div>
+      <button class="btn lime plein" onclick="App.partager(${js(m.id)})">${m.statut === 'open' ? 'Trouver un adversaire' : 'Inviter mes potes'}</button>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn petit clair" onclick="App.agenda(${js(m.id)})">Ajouter à l'agenda</button>
+        <a class="btn petit clair" href="${maps(f, m)}" target="_blank" rel="noopener">Itinéraire</a>
+        <button class="btn petit clair" onclick="App.fermer()">Voir mes matchs</button>
+      </div>`);
+  }
+
   function partager(id) {
     const m = mien(id); if (!m) return;
     const min = minutesDebut(m.heure);
     const quand = `${jour(m.date_iso, true).toLowerCase()}${min != null ? ' à ' + fh(min) : ''} au ${m.terrain}`;
-    const ami = m.type === 'terrain';
+    const ami = m.statut !== 'open';
     const txt = ami ? `J'ai réservé un five ${quand}. Tu viens ?` : `On cherche une équipe pour un five ${quand}. Chauds ?`;
     const url = ami ? location.origin + '/app' : location.origin + '/app?match=' + m.id;
     if (navigator.share) navigator.share({ title: 'Matchday', text: txt, url }).catch(() => {});
@@ -772,6 +791,7 @@ const App = (() => {
         const m = mien(matchId);
         if (m && m.statut !== 'pending_payment') {
           aller('mes');
+          if (m.statut !== 'cancelled') return confirmation(m);
           return toast(m.statut === 'confirmed' ? (m.type === 'terrain' ? 'Five réservé' : 'Match confirmé') : m.statut === 'cancelled' ? 'Match annulé et remboursé' : 'Réservé. On te prévient dès qu\'une équipe relève le défi');
         }
       }
