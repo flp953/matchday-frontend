@@ -26,7 +26,7 @@
     if (!form || form.dataset.md) return;
     form.dataset.md = '1';
     form.insertAdjacentHTML('afterbegin',
-      '<input type="hidden" id="edit-pj"><div style="border-left:3px solid var(--ink);background:#fff;padding:10px 12px;font-size:13px;line-height:1.5;">Les horaires, les prix par plage et les terrains se règlent dans <a href="#" onclick="event.preventDefault();showPage(\'terrains\', document.getElementById(\'nav-terrains\'))" style="color:var(--ink);font-weight:700;">Terrains &amp; horaires</a>.</div>');
+      '<input type="hidden" id="edit-pj"><div style="border-left:3px solid var(--ink);background:var(--paper2);padding:10px 12px;font-size:13px;line-height:1.5;">Les horaires, les prix par plage et les terrains se règlent dans <a href="#" onclick="event.preventDefault();showPage(\'terrains\', document.getElementById(\'nav-terrains\'))" style="color:var(--ink);font-weight:700;">Terrains &amp; horaires</a>.</div>');
     ['edit-prix', 'edit-horaires'].forEach(id => { const el = document.getElementById(id); if (el && el.parentElement) el.parentElement.style.display = 'none'; });
     form.insertAdjacentHTML('beforeend',
       champ('edit-metro', 'Métro / RER le plus proche', '<input type="text" id="edit-metro" class="filter-select" style="width:100%;padding:10px 12px;" placeholder="Pigalle (2, 12)">') +

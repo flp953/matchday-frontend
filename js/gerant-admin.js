@@ -96,7 +96,7 @@
     const opts = Array.from(document.querySelectorAll('#five-select option')).map(o => o.value).filter(Boolean);
     z.innerHTML = `<div style="max-width:640px;font-family:'Barlow',sans-serif">
       <p style="font-size:14px;line-height:1.6;color:var(--muted);margin-bottom:18px">Créez un lien et envoyez-le au gérant (SMS, WhatsApp, email). Il crée son compte lui-même, avec son mot de passe. Le lien est valable 14 jours.</p>
-      <div style="background:#fff;border:1px solid var(--line-heavy);padding:20px;border-radius:8px">
+      <div style="background:var(--paper2);border:1px solid var(--line-heavy);padding:20px;border-radius:8px">
         <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Pour quel five ?</label>
         <select id="inv-cible" class="filter-select" style="width:100%;padding:10px 12px;margin-bottom:14px">
           <option value="">Un nouveau five (le gérant renseigne nom, adresse, terrains, prix)</option>

@@ -33,13 +33,13 @@
   .gh-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; font: 600 14px 'Barlow', sans-serif; color: var(--muted); cursor: pointer; white-space: nowrap; margin-bottom: -1px; }
   .gh-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .gh-aide { font-size: 13px; color: var(--muted); margin: -6px 0 16px; line-height: 1.5; max-width: 720px; }
-  .gh-carte { background: #fff; border: 1px solid var(--line, #e5e5e5); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .gh-carte { background:var(--paper2); border: 1px solid var(--line, #e5e5e5); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
   .gh-ligne { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .gh input[type=text], .gh input[type=time], .gh input[type=number], .gh input[type=date], .gh select { border: 1px solid var(--line-heavy, #ccc); border-radius: 6px; padding: 8px 10px; font: 500 14px 'Barlow', sans-serif; background: #fff; color: var(--ink); }
+  .gh input[type=text], .gh input[type=time], .gh input[type=number], .gh input[type=date], .gh select { border: 1px solid var(--line-heavy, #ccc); border-radius: 6px; padding: 8px 10px; font: 500 14px 'Barlow', sans-serif; background:var(--paper2); color: var(--ink); }
   .gh input[type=time] { width: 128px; } .gh input[type=number] { width: 84px; }
-  .gh-btn { border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 6px; padding: 8px 14px; font: 600 13px 'Barlow', sans-serif; cursor: pointer; }
-  .gh-btn.clair { background: #fff; color: var(--ink); border-color: var(--line-heavy, #ccc); }
-  .gh-btn.rouge { background: #fff; color: var(--red); border-color: transparent; }
+  .gh-btn { border: 1px solid var(--lime); background: var(--lime); color: #0A0C0F; border-radius: 10px; padding: 8px 14px; font: 600 13px 'Barlow', sans-serif; cursor: pointer; }
+  .gh-btn.clair { background:var(--paper2); color: var(--ink); border-color: var(--line-heavy, #ccc); }
+  .gh-btn.rouge { background:var(--paper2); color: var(--red); border-color: transparent; }
   .gh-btn:disabled { opacity: .5; }
   .gh-jour { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line, #eee); }
   .gh-jour:last-child { border-bottom: 0; }
@@ -50,10 +50,10 @@
   .gh-ferme { color: var(--muted); font-size: 13px; padding-top: 8px; }
   .gh-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .gh-cal .t { font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; padding: 4px 0; }
-  .gh-cal button { aspect-ratio: 1.3; border: 1px solid var(--line, #e5e5e5); background: #fff; border-radius: 6px; font: 600 14px 'Barlow', sans-serif; cursor: pointer; position: relative; color: var(--ink); }
+  .gh-cal button { aspect-ratio: 1.3; border: 1px solid var(--line, #e5e5e5); background:var(--paper2); border-radius: 6px; font: 600 14px 'Barlow', sans-serif; cursor: pointer; position: relative; color: var(--ink); }
   .gh-cal button:disabled { opacity: .35; cursor: default; }
   .gh-cal button.exc { border-color: var(--blue); color: var(--blue); }
-  .gh-cal button.ferme { background: #F6E3DF; border-color: var(--red); color: var(--red); }
+  .gh-cal button.ferme { background: rgba(255,92,77,.16); border-color: var(--red); color: var(--red); }
   .gh-cal button.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
   .gh-cal button small { position: absolute; bottom: 3px; left: 0; right: 0; font-size: 9px; font-weight: 600; }
   .gh-planning { overflow-x: auto; }
@@ -64,13 +64,13 @@
   .gh-col { position: relative; border-left: 1px solid var(--line, #eee); background-image: linear-gradient(var(--line, #eee) 1px, transparent 1px); }
   .gh-ev { position: absolute; left: 3px; right: 3px; border-radius: 5px; padding: 4px 6px; font-size: 12px; line-height: 1.25; overflow: hidden; cursor: default; }
   .gh-ev b { display: block; font-size: 12px; }
-  .gh-ev.match { background: #111010; color: #fff; }
-  .gh-ev.open { background: #E7F3EC; color: #0B6340; border: 1px solid #9FCFB3; }
-  .gh-ev.pending { background: #F4F4F4; color: var(--muted); border: 1px dashed #bbb; }
-  .gh-ev.bloque { background: repeating-linear-gradient(45deg, #F6E3DF, #F6E3DF 6px, #FBEFEC 6px, #FBEFEC 12px); color: var(--red); border: 1px solid #E6B4AA; cursor: pointer; }
-  .gh-ev.externe { background: #EAF0FB; color: #2457C5; border: 1px solid #B9CBEF; }
+  .gh-ev.match { background: #C8FF2E; color: #0A0C0F; }
+  .gh-ev.open { background: rgba(200,255,46,.12); color: #C8FF2E; border: 1px solid rgba(200,255,46,.45); }
+  .gh-ev.pending { background: var(--paper3); color: var(--muted); border: 1px dashed var(--muted2); }
+  .gh-ev.bloque { background: repeating-linear-gradient(45deg, rgba(255,92,77,.20), rgba(255,92,77,.20) 6px, rgba(255,92,77,.08) 6px, rgba(255,92,77,.08) 12px); color: var(--red); border: 1px solid rgba(255,92,77,.45); cursor: pointer; }
+  .gh-ev.externe { background: rgba(127,169,255,.14); color: #9DBBFF; border: 1px solid rgba(127,169,255,.4); }
   .gh-etape { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.55; margin: 10px 0; }
-  .gh-etape b.n { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 12px; }
+  .gh-etape b.n { width: 22px; height: 22px; border-radius: 50%; background: var(--noir); color: #fff; display: grid; place-items: center; font-size: 12px; }
   .gh-ferme-zone { position: absolute; left: 0; right: 0; background: rgba(0,0,0,.035); }
   .gh-legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
   .gh-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
@@ -207,7 +207,7 @@
             <button class="gh-btn clair" onclick="GH.mois(-1)">Précédent</button><b style="text-transform:capitalize">${esc(titreMois)}</b><button class="gh-btn clair" onclick="GH.mois(1)">Suivant</button>
           </div>
           <div class="gh-cal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span class="t">${x}</span>`).join('')}${cases.join('')}</div>
-          <div class="gh-legende"><span><i style="border:1px solid var(--blue)"></i>Horaires modifiés</span><span><i style="background:#F6E3DF;border:1px solid var(--red)"></i>Fermé</span></div>
+          <div class="gh-legende"><span><i style="border:1px solid var(--blue)"></i>Horaires modifiés</span><span><i style="background:rgba(255,92,77,.16);border:1px solid var(--red)"></i>Fermé</span></div>
         </div>
         <div id="gh-exc-detail">${detailException()}</div>
       </div>
@@ -296,7 +296,7 @@
           <div class="gh-heures" style="height:${H}px">${heures.join('')}</div>
           ${cols.map(c => `<div class="gh-col" style="height:${H}px;background-size:100% ${60 * PX}px">${fermes.map(([f1, f2]) => `<div class="gh-ferme-zone" style="top:${y(f1)}px;height:${(f2 - f1) * PX}px"></div>`).join('')}${c.map(evt).join('')}</div>`).join('')}
         </div>
-        <div class="gh-legende"><span><i style="background:#111010"></i>Match confirmé</span><span><i style="background:#E7F3EC;border:1px solid #9FCFB3"></i>Cherche un adversaire</span><span><i style="background:#F6E3DF;border:1px solid #E6B4AA"></i>Bloqué</span><span><i style="background:#EAF0FB;border:1px solid #B9CBEF"></i>Pris ailleurs (votre agenda)</span><span><i style="background:rgba(0,0,0,.06)"></i>Fermé</span></div>
+        <div class="gh-legende"><span><i style="background:#C8FF2E"></i>Match confirmé</span><span><i style="background:rgba(200,255,46,.12);border:1px solid rgba(200,255,46,.45)"></i>Cherche un adversaire</span><span><i style="background:#F6E3DF;border:1px solid #E6B4AA"></i>Bloqué</span><span><i style="background:#EAF0FB;border:1px solid #B9CBEF"></i>Pris ailleurs (votre agenda)</span><span><i style="background:rgba(0,0,0,.06)"></i>Fermé</span></div>
       </div>
       <div class="gh-carte">
         <b style="font-size:14px">Bloquer un créneau</b>
